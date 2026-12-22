@@ -27,9 +27,9 @@ const parts = (svg) => { const o = {}; for (const m of svg.matchAll(/<(line|circ
 function measure(P) {
   const t = parts(P.svg), len = (x) => Math.hypot(num(x, "x2") - num(x, "x1"), num(x, "y2") - num(x, "y1")), pick = (a, b, A, B) => (Math.abs(a - b) < 1e-9 ? "同じ" : a > b ? A : B);
   const id = P.kind.replace(/\d$/, "");
-  if (id === "ml" || id === "ponzo") return pick(len(t[1]), len(t[2]), "上", "下");
+  if (id === "ml" || id === "ponzo") return pick(len(t[1]), len(t[2]), "上が長い", "下が長い").replace("同じ", "同じ長さ");
   if (id === "ebb") return pick(num(t[1], "r"), num(t[2], "r"), "左", "右");
-  if (id === "br" || id === "adel") { const g = (x) => parseInt((x.match(/fill="#([0-9a-f]{2})\1\1"/) || [])[1], 16); return pick(g(t[1]), g(t[2]), "A", "B"); }
+  if (id === "br" || id === "adel") { const g = (x) => parseInt((x.match(/fill="#([0-9a-f]{2})\1\1"/) || [])[1], 16); return pick(g(t[1]), g(t[2]), "Aが明るい", "Bが明るい").replace("同じ", "同じ明るさ"); }
   if (id === "her") { const b = (x) => { const m = x.match(/d="M(\d+) 12 Q(-?[\d.]+) 100 \1 188"/); return m ? (+m[2] - +m[1]) / 2 : NaN; }, l = -b(t[1]), r = b(t[2]); if (l !== r) return "左右でちがう"; return l === 0 ? "まっすぐ" : l > 0 ? "外へふくらむ" : "内へへこむ"; }
   if (id === "pogg") { const x1 = num(t[0], "x1"), y1 = num(t[0], "y1"), x2 = num(t[0], "x2"), y2 = num(t[0], "y2"), k = (y2 - y1) / (x2 - x1); const hit = [1, 2, 3].filter((i) => { const sx = num(t[i], "x1"), sy = num(t[i], "y1"), k2 = (num(t[i], "y2") - sy) / (num(t[i], "x2") - sx); return Math.abs(y1 + k * (sx - x1) - sy) < 1e-9 && Math.abs(k2 - k) < 1e-9; }); return hit.length === 1 ? "ABC"[hit[0] - 1] : "続きが1本でない"; } // 続きは丸めずに同じ直線の上（ずれを許さない。PR #1 の CodeRabbit）
   if (id === "cafe") { const ys = [1, 2, 3, 4, 5, 6].map((i) => num(t[i], "y")), hs = [1, 2, 3, 4, 5, 6].map((i) => num(t[i], "height")); return ys.every((y, i) => !i || y - ys[i - 1] === 30) && new Set(hs).size === 1 && /width="320"/.test(t[1]) ? "平行" : "平行でない"; }
@@ -47,7 +47,7 @@ const M2 = {
   "上の図と下の図を入れかえる": "same", "左と右の図を入れかえる": "same", "図を左右反対（鏡うつし）にする": "same", "図を上下さかさまにする": "same",
   // 「定規で測って本当の長さを知ってから見る」は入れない：SEP §3.3.2 は「知っていても錯覚が残る」までで、強さが同じとは言っていない（PR #1 の CodeRabbit）
 };
-const OPTS = { ml: "上,下,同じ", ponzo: "上,下,同じ", ebb: "左,右,同じ", br: "A,B,同じ", adel: "A,B,同じ", her: "まっすぐ,外へふくらむ,内へへこむ", pogg: "A,B,C", cafe: "平行,右へひらく,右へせばまる" };
+const OPTS = { ml: "上が長い,下が長い,同じ長さ", ponzo: "上が長い,下が長い,同じ長さ", ebb: "左,右,同じ", br: "Aが明るい,Bが明るい,同じ明るさ", adel: "Aが明るい,Bが明るい,同じ明るさ", her: "まっすぐ,外へふくらむ,内へへこむ", pogg: "A,B,C", cafe: "平行,右へひらく,右へせばまる" };
 const URLRE = /^https:\/\/(vlp-new\.ur\.de\/records\/lit5535|www\.illusionsindex\.org\/i\/(mueller-lyer|ebbinghaus-illusion|ponzo-illusion|hering-illusion|poggendorff-illusion|cafe-wall-illusion)|illusionsindex\.org\/ir\/20-checkershadow|www\.appstate\.edu\/~steelekm\/classes\/psy4215\/Documents\/Dewar1967-muller-lyer\.pdf|plato\.stanford\.edu\/entries\/perception-problem\/|richardgregory\.org\/papers\/cafe_wall\/cafe-wall_all\.htm|open\.lib\.umn\.edu\/sensationandperception\/chapter\/simultaneous-contrast\/)$/;
 {
   const bad = {}, seen = {}, N = 3000, ansSeen = {};

@@ -74,7 +74,7 @@
       const L = pct(R, [130, 140, 150, 160]), d = pct(R, diffs), outTop = R() < 0.5, m = ri(R, 0, ML_M2.length - 1);
       const L1 = L, L2 = Math.round(L * (1 + d / 100));
       return {
-        q: "長いのはどっち？", opts: ["上", "下", "同じ"], ans: cmp(L1, L2, "上", "下", "同じ"),
+        q: "長いのはどっち？", opts: labs("len"), ans: cmp(L1, L2, ...labs("len")),
         svg: svg(mlFig(L1, L2, outTop, 60, false), "2本の横線。両はしに矢羽"),
         rev: svg(mlFig(L1, L2, outTop, 60, true) + dash(160 - Math.floor(L1 / 2), 40, 160 - Math.floor(L1 / 2), 160) + dash(160 - Math.floor(L1 / 2) + L1, 40, 160 - Math.floor(L1 / 2) + L1, 160), "矢羽を薄くし、線の両はしに補助線を引いた図"),
         real: `上の線 ${L1}・下の線 ${L2}`, m2: ML_M2[m], v: [L, d, outTop ? 1 : 0, m].join(","),
@@ -125,7 +125,7 @@
       const g = pct(R, [110, 120, 128, 136]), d = pct(R, diffs), darkLeft = R() < 0.5, m = ri(R, 0, BR_M2.length - 1);
       const g1 = g, g2 = Math.round(g * (1 + d / 100));
       return {
-        q: "A と B、明るいのはどっち？", opts: ["A", "B", "同じ"], ans: cmp(g1, g2, "A", "B", "同じ"),
+        q: "A と B、明るいのはどっち？", opts: labs("br"), ans: cmp(g1, g2, ...labs("br")),
         svg: svg(brFig(g1, g2, darkLeft, false), "暗い地と明るい地の上に、灰色の四角 A と B"),
         rev: svg(brFig(g1, g2, darkLeft, true), "地を同じ灰色にそろえた図"),
         real: `明るさ（0〜255）A ${g1}・B ${g2}`, m2: BR_M2[m], v: [g, d, darkLeft ? 1 : 0, m].join(","),
@@ -149,7 +149,7 @@
       const L = pct(R, [60, 64, 68, 72]), d = pct(R, diffs), m = ri(R, 0, PONZO_M2.length - 1);
       const L1 = L, L2 = Math.round(L * (1 + d / 100));
       return {
-        q: "横の線、長いのはどっち？", opts: ["上", "下", "同じ"], ans: cmp(L1, L2, "上", "下", "同じ"),
+        q: "横の線、長いのはどっち？", opts: labs("len"), ans: cmp(L1, L2, ...labs("len")),
         svg: svg(ponzoFig(L1, L2, false), "上で近づく2本の斜めの線と、その中の2本の横線"),
         rev: svg(ponzoFig(L1, L2, true) + dash(160 - Math.floor(L1 / 2), 40, 160 - Math.floor(L1 / 2), 175) + dash(160 - Math.floor(L1 / 2) + L1, 40, 160 - Math.floor(L1 / 2) + L1, 175), "斜めの線を薄くし、横線の両はしに補助線を引いた図"),
         real: `上の線 ${L1}・下の線 ${L2}`, m2: PONZO_M2[m], v: [L, d, m].join(","),
@@ -262,7 +262,7 @@
     return (R) => {
       const g = pct(R, [104, 110, 116]), d = pct(R, diffs), m = 0, gA = g, gB = Math.round(g * (1 + d / 100));
       return {
-        q: "A と B、明るいのはどっち？", opts: ["A", "B", "同じ"], ans: cmp(gA, gB, "A", "B", "同じ"),
+        q: "A と B、明るいのはどっち？", opts: labs("br"), ans: cmp(gA, gB, ...labs("br")),
         svg: svg(adelFig(gA, gB, false), "白黒のチェッカー盤と円柱。円柱の影が右下にかかる。マス A とマス B"), rev: svg(adelFig(gA, gB, true), "まわりを薄くし、A と同じ灰色の帯を B までのばした図"),
         real: `明るさ（0〜255）A ${gA}・B ${gB}`, m2: ADEL_M2[m], v: [g, d].join(","),
       };
@@ -304,11 +304,19 @@
   // part:pickN:begin（shared-workflows の template/parts/data/pickN.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   function pickN(R, a, n) { return shuffle(R, a).slice(0, n); }
   // part:pickN:end
+  // part:freshTag:begin（shared-workflows の template/parts/data/freshTag.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function freshTag(tag, from) { const m = /\|(\d{4}-\d\d-\d\d):/.exec(String(tag || "")); return !m || m[1] >= from; }
+  // part:freshTag:end
+  // 選び肢の字の長さで答えが分かってしまうのを避ける（「同じ」だけが2字で、いちばん長かった）。2026-12-24 以降の日と練習だけ、3つとも同じ長さの言い方にする。過去の日の問題は変えない
+  let FRESH = false;
+  const LAB = { len: ["上が長い", "下が長い", "同じ長さ"], br: ["Aが明るい", "Bが明るい", "同じ明るさ"] }, OLD = { len: ["上", "下", "同じ"], br: ["A", "B", "同じ"] };
+  const labs = (k) => (FRESH ? LAB : OLD)[k];
 
   // 1問を作る。tag は「種類|種」（例 "ml0|2026-11-28:d0"）。同じ tag ならいつも同じ問題
   function make(tag) {
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
+    FRESH = freshTag(tag, "2026-12-24");
     const p = k.make(rng(seedOf(tag)), k.lv);
     return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, src: [...new Set([...k.src, ...p.m2.src])].map((s) => SRC[s]),
       q: p.q, opts: p.opts, ans: p.ans, svg: p.svg, rev: p.rev, real: p.real, v: p.v, m2: p.m2.t, grp: p.m2.a, gwhy: p.m2.why };
