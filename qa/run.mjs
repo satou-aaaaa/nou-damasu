@@ -101,6 +101,16 @@ const URLRE = /^https:\/\/(vlp-new\.ur\.de\/records\/lit5535|www\.illusionsindex
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-27 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-27")[0]);
   check("第1回（2026-11-27）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
+  // 上級：2026-12-25 から、前の日の上級と同じ種類を出さない（2026-12-22 おもしろさ：上級の 36% が前の日と同じ種類だった）。それより前の日は変えない
+  const oldHard = ["2026-11-27", "2026-12-24"].map((d) => G.hardTags(d).join(",")).join(";");
+  check("上級：2026-12-24 までの上級が変わらない（過去の日の問題を変えない）", oldHard === "her2|2026-11-27:h0,adel2|2026-11-27:h1,ebb2|2026-11-27:h2;adel2|2026-12-24:h0,br2|2026-12-24:h1,ponzo2|2026-12-24:h2", oldHard);
+  let rep = 0, nh = 0, pk = null;
+  for (let i = 0; i < 365 * 3; i++) {
+    const d = new Date(Date.parse("2026-12-25") + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]);
+    if (pk) for (const k of ks) { nh++; if (pk.has(k)) rep++; }
+    pk = new Set(ks);
+  }
+  check("上級：2026-12-25 から3年分、前の日の上級と同じ種類が0（game-fun の「前の日の上級」）", rep === 0 && nh > 0, `${rep}/${nh}`);
 }
 
 // ---- 2. ファイルの中身 ----
